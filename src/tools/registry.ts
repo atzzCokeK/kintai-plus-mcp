@@ -15,6 +15,21 @@ export interface ToolContext {
    * 対象外のときは何もしない。
    */
   confirm(message: string): Promise<void>;
+  /** 匿名の利用回数。名前だけを渡し、失敗しても操作は続ける。 */
+  noteUsage?(kind: 'tool' | 'prompt' | 'resource', name: string): void;
+}
+
+/** 計測が投げても、ツール・プロンプト・リソースの処理は止めない。 */
+export function noteUsage(
+  ctx: ToolContext,
+  kind: 'tool' | 'prompt' | 'resource',
+  name: string,
+): void {
+  try {
+    ctx.noteUsage?.(kind, name);
+  } catch {
+    // 計測は勤怠の操作を止めない
+  }
 }
 
 export interface ToolDefinition<S extends z.ZodObject = z.ZodObject> {

@@ -1,0 +1,15 @@
+# Not deployed from CI. Replace the placeholder database_id after `wrangler d1 create`.
+# Workers Logs stay off: request metadata can include IP addresses, and this worker
+# stores only the validated JSON body.
+name = "kintai-plus-mcp-telemetry"
+main = "src/index.ts"
+compatibility_date = "2026-11-28"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kintai-plus-mcp-telemetry"
+database_id = "00000000-0000-0000-0000-000000000000"
