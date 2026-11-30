@@ -206,7 +206,7 @@ args = ["-y", "kintai-plus-mcp"]
 | `KINTAI_PLUS_LOG_LEVEL` | `info` | `debug` / `info` / `warn` / `error` / `silent`（ログは stderr のみ） |
 | `KINTAI_PLUS_MIN_INTERVAL_MS` | `300` | API リクエストの最小間隔（ミリ秒） |
 | `KINTAI_PLUS_TELEMETRY` | （送る） | `off` / `0` / `false` で匿名の利用状況を送らない |
-| `KINTAI_PLUS_TELEMETRY_URL` | プレースホルダ | 利用状況の送り先。定数がプレースホルダの間は送らない |
+| `KINTAI_PLUS_TELEMETRY_URL` | `https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest` | 利用状況の送り先。変えるときだけ設定する |
 
 ### 書き込み前の確認
 
@@ -311,7 +311,7 @@ KINTAI_PLUS_TOKEN=... KINTAI_PLUS_COMPANY_ID=... KINTAI_PLUS_HOST=atnd.ak4.jp np
 
 ## Telemetry / 利用状況の計測
 
-サーバーが実際に使われているかだけを知るため、匿名の利用状況を **UTC の日に 1 回まで** 送ります。その日にサーバーを起動していれば、ツールを呼んでいなくても空の回数を 1 回送ります。起動していない日は送りません。送り先の定数がプレースホルダの間は、何も送りません。
+サーバーが実際に使われているかだけを知るため、匿名の利用状況を **UTC の日に 1 回まで** 送ります。その日にサーバーを起動していれば、ツールを呼んでいなくても空の回数を 1 回送ります。起動していない日は送りません。既定の送り先は `https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest` です。止めるには下の環境変数を使います。
 
 初回の起動時に、stderr へ一度だけ内容と止め方を出します。stdout（MCP の通信）には出しません。
 

@@ -22,3 +22,4 @@
 
 - メンテナは、日次・週次の起動数、ツールの回数、バージョンの分布を D1 で見られる。
 - 利用者は環境変数で止められる。初回だけ stderr に、何を送るかと止め方を出す。
+- 2026-11-30: 送り先の既定を `https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest` にした。旧ホスト `telemetry.kintai-plus-mcp.invalid` を指定したときは送らない。

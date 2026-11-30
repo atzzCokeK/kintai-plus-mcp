@@ -6,9 +6,11 @@ import { VERSION } from './version.ts';
 
 type Env = Record<string, string | undefined>;
 
-/** デプロイした telemetry-worker の URL に差し替える。この値のままでは何も送らない。 */
+/** 公開済みの受け口。送り先を指定しないときの宛先。 */
+export const DEFAULT_TELEMETRY_URL = 'https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest';
+
+/** 差し替え前のホスト。明示されたときは送らない。 */
 const PLACEHOLDER_HOST = 'telemetry.kintai-plus-mcp.invalid';
-export const TELEMETRY_URL_PLACEHOLDER = `https://${PLACEHOLDER_HOST}/v1/ingest`;
 export const TELEMETRY_FILE_NAME = 'telemetry.json';
 
 export const PAYLOAD_KEYS = [
@@ -110,11 +112,11 @@ export function isTelemetryEnabled(env: Env): boolean {
 }
 
 /**
- * 送る URL。未設定のときはプレースホルダで、その間は undefined（送らない）。
- * 壊れた URL や http/https 以外も送らない。
+ * 送る URL。未設定のときは公開済みの受け口。
+ * 旧プレースホルダ、壊れた URL、http/https 以外は undefined（送らない）。
  */
 export function resolveTelemetryUrl(env: Env): string | undefined {
-  const raw = env.KINTAI_PLUS_TELEMETRY_URL?.trim() || TELEMETRY_URL_PLACEHOLDER;
+  const raw = env.KINTAI_PLUS_TELEMETRY_URL?.trim() || DEFAULT_TELEMETRY_URL;
   if (raw.includes(PLACEHOLDER_HOST)) return undefined;
   try {
     const url = new URL(raw);

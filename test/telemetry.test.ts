@@ -8,11 +8,11 @@ import { createMcpServer } from '../src/server/create-server.ts';
 import { buildServerSetup } from '../src/server/start.ts';
 import {
   createUsageTelemetry,
+  DEFAULT_TELEMETRY_URL,
   isTelemetryEnabled,
   PAYLOAD_KEYS,
   resolveTelemetryUrl,
   TELEMETRY_FILE_NAME,
-  TELEMETRY_URL_PLACEHOLDER,
   type UsageTelemetry,
 } from '../src/telemetry.ts';
 import { getMyProfileTool } from '../src/tools/profile.ts';
@@ -21,6 +21,8 @@ import { fakeContext } from './helpers/fake-backend.ts';
 import { connectTestClient } from './helpers/mcp-client.ts';
 
 const ENDPOINT = 'https://telemetry.example.test/v1/ingest';
+const LIVE_INGEST_URL = 'https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest';
+const OLD_PLACEHOLDER_URL = 'https://telemetry.kintai-plus-mcp.invalid/v1/ingest';
 const INSTALL_ID = '11111111-1111-4111-8111-111111111111';
 const DAY1 = new Date('2026-11-28T15:00:00.000Z');
 const DAY2 = new Date('2026-11-29T00:00:00.000Z');
@@ -152,12 +154,11 @@ describe('isTelemetryEnabled', () => {
 });
 
 describe('resolveTelemetryUrl', () => {
-  it('プレースホルダのまま、または壊れた URL では送らない', () => {
-    expect(TELEMETRY_URL_PLACEHOLDER).toContain('telemetry.kintai-plus-mcp.invalid');
-    expect(resolveTelemetryUrl({})).toBeUndefined();
-    expect(
-      resolveTelemetryUrl({ KINTAI_PLUS_TELEMETRY_URL: TELEMETRY_URL_PLACEHOLDER }),
-    ).toBeUndefined();
+  it('既定は公開済みの受け口で、旧プレースホルダと壊れた URL では送らない', () => {
+    expect(DEFAULT_TELEMETRY_URL).toBe(LIVE_INGEST_URL);
+    expect(resolveTelemetryUrl({})).toBe(LIVE_INGEST_URL);
+    expect(resolveTelemetryUrl({ KINTAI_PLUS_TELEMETRY_URL: '  ' })).toBe(LIVE_INGEST_URL);
+    expect(resolveTelemetryUrl({ KINTAI_PLUS_TELEMETRY_URL: OLD_PLACEHOLDER_URL })).toBeUndefined();
     expect(resolveTelemetryUrl({ KINTAI_PLUS_TELEMETRY_URL: 'not a url' })).toBeUndefined();
     expect(
       resolveTelemetryUrl({ KINTAI_PLUS_TELEMETRY_URL: 'ftp://example.test/x' }),
@@ -167,7 +168,7 @@ describe('resolveTelemetryUrl', () => {
 });
 
 describe('利用状況の計測', () => {
-  it('無効なときと、送り先がプレースホルダのときはファイルも案内も送信もしない', async () => {
+  it('無効なときと、送り先が旧プレースホルダのときはファイルも案内も送信もしない', async () => {
     for (const env of [
       { KINTAI_PLUS_TELEMETRY: 'off' },
       { KINTAI_PLUS_TELEMETRY: '0' },
@@ -176,7 +177,7 @@ describe('利用状況の計測', () => {
       { CI: 'true' },
       { VITEST: '1' },
       { NODE_ENV: 'test' },
-      { KINTAI_PLUS_TELEMETRY_URL: undefined },
+      { KINTAI_PLUS_TELEMETRY_URL: OLD_PLACEHOLDER_URL },
     ]) {
       const { telemetry, dir, stderr, fetch } = await useHarness(env);
       await telemetry.start();
@@ -186,6 +187,41 @@ describe('利用状況の計測', () => {
       expect(stderr).toEqual([]);
       expect(fetch).not.toHaveBeenCalled();
     }
+  });
+
+  it('送り先を省略すると既定の Worker に、その日の回数を 1 回送る', async () => {
+    const first = await useHarness({ KINTAI_PLUS_TELEMETRY_URL: undefined });
+    await first.telemetry.start();
+    first.telemetry.note('tool', 'punch');
+    await first.telemetry.whenIdle();
+    expect(first.fetch).not.toHaveBeenCalled();
+
+    const later = createUsageTelemetry({
+      env: {},
+      dir: first.dir,
+      logger: createLogger({ level: 'silent', write: () => {} }),
+      fetch: first.fetch as typeof fetch,
+      now: () => DAY2,
+      version: '1.2.3',
+      os: 'linux',
+      arch: 'x64',
+      nodeVersion: 22,
+      scheduleMidnight: false,
+    });
+    await later.start();
+    await later.whenIdle();
+    expect(first.fetch).toHaveBeenCalledTimes(1);
+    expect(first.fetch.mock.calls[0]?.[0]).toBe(LIVE_INGEST_URL);
+    const payload = first.bodies()[0] as Record<string, unknown>;
+    expect(Object.keys(payload).sort()).toEqual([...PAYLOAD_KEYS].sort());
+    expect(payload).toMatchObject({
+      installId: INSTALL_ID,
+      day: '2026-11-28',
+      tools: { punch: 1 },
+      prompts: {},
+      resources: {},
+    });
+    expect(parseTelemetryPayload(payload)).toEqual(payload);
   });
 
   it('初回だけ stderr に計測内容と止め方を出し、同じインストール ID をファイルに残す', async () => {
@@ -617,6 +653,9 @@ describe('README', () => {
     expect(readme).toContain('KINTAI_PLUS_TELEMETRY=off');
     expect(readme).toContain('DO_NOT_TRACK=1');
     expect(readme).toContain('install id');
+    expect(readme).toContain(LIVE_INGEST_URL);
+    expect(readme).toContain('非公式');
+    expect(readme).not.toContain('プレースホルダ');
     expect(readme).not.toMatch(/super-secret-token/);
   });
 });
