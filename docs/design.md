@@ -71,7 +71,7 @@
 
 - 匿名の利用状況を、UTC の日に 1 回まで送る（2026-11-28、ADR 0013）。その日にサーバーを起動していれば、ツールを呼んでいなくても送る。起動していない日は送らない。
 - 送るのはランダムなインストール ID、バージョン、OS、CPU、Node.js のメジャー、ツール・プロンプト・リソースの名前と回数。トークン、企業 ID、従業員、勤怠、引数、エラー、ホスト名、ユーザー名、パスは送らない。
-- `KINTAI_PLUS_TELEMETRY=off`（`0` / `false`）、`DO_NOT_TRACK=1`、`CI`、テスト中は送らない。送り先の定数がプレースホルダの間も送らない。
+- 既定の送り先は `https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest`（2026-11-30）。`KINTAI_PLUS_TELEMETRY=off`（`0` / `false`）、`DO_NOT_TRACK=1`、`CI`、テスト中は送らない。旧ホスト `telemetry.kintai-plus-mcp.invalid` を指定したときも送らない。
 - 受け口は `telemetry-worker/` の Cloudflare Worker と D1。リポジトリには置くが、npm パッケージには入れず、ここからはデプロイしない。
 
 ## 品質とリリース

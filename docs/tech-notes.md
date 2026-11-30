@@ -65,7 +65,7 @@
 ## 利用状況（匿名）
 
 - クライアントは `src/telemetry.ts`。設定ディレクトリ（認証情報と同じ場所）の `telemetry.json` に、インストール ID と UTC 日ごとの回数だけを置く。トークンは入れない
-- 送り先の既定は `TELEMETRY_URL_PLACEHOLDER`（`telemetry.kintai-plus-mcp.invalid`）。このホストのまま、または `KINTAI_PLUS_TELEMETRY=off` / `0` / `false`、`DO_NOT_TRACK=1` / `true`、`CI` が空でない、`VITEST` が空でない、`NODE_ENV=test` のときは送らない
+- 送り先の既定は `DEFAULT_TELEMETRY_URL`（`https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest`）。`KINTAI_PLUS_TELEMETRY=off` / `0` / `false`、`DO_NOT_TRACK=1` / `true`、`CI` が空でない、`VITEST` が空でない、`NODE_ENV=test` のときは送らない。旧ホスト `telemetry.kintai-plus-mcp.invalid` を `KINTAI_PLUS_TELEMETRY_URL` に指定したときも送らない
 - 送信は `fetch` を待たず、3 秒で打ち切る。失敗は `telemetry: send failed` の debug だけ。理由や URL は出さない。stdout には出さない
 - 受け口は `telemetry-worker/`。D1 の `daily_installs` と `daily_counts`。`package.json` の `files` は `dist` だけなので npm には入らない。デプロイ手順は `telemetry-worker/README.md`
 
