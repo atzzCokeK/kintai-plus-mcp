@@ -205,6 +205,8 @@ args = ["-y", "kintai-plus-mcp"]
 | `KINTAI_PLUS_CREDENTIALS_FILE` | `~/.config/kintai-plus-mcp/credentials.json` | ファイル保存のパス（指定するとファイル保存になる） |
 | `KINTAI_PLUS_LOG_LEVEL` | `info` | `debug` / `info` / `warn` / `error` / `silent`（ログは stderr のみ） |
 | `KINTAI_PLUS_MIN_INTERVAL_MS` | `300` | API リクエストの最小間隔（ミリ秒） |
+| `KINTAI_PLUS_TELEMETRY` | （送る） | `off` / `0` / `false` で匿名の利用状況を送らない |
+| `KINTAI_PLUS_TELEMETRY_URL` | プレースホルダ | 利用状況の送り先。定数がプレースホルダの間は送らない |
 
 ### 書き込み前の確認
 
@@ -307,6 +309,52 @@ KINTAI_PLUS_TOKEN=... KINTAI_PLUS_COMPANY_ID=... KINTAI_PLUS_HOST=atnd.ak4.jp np
 - 打刻の位置情報・IP は既定で AI に渡しません。従業員情報も ID・氏名・社員番号・所属に絞ります（メールアドレスは渡しません）
 - `logout` は手元の認証情報を削除するだけです。トークン自体を無効にするには、マイページで操作してください
 
+## Telemetry / 利用状況の計測
+
+サーバーが実際に使われているかだけを知るため、匿名の利用状況を **UTC の日に 1 回まで** 送ります。その日にサーバーを起動していれば、ツールを呼んでいなくても空の回数を 1 回送ります。起動していない日は送りません。送り先の定数がプレースホルダの間は、何も送りません。
+
+初回の起動時に、stderr へ一度だけ内容と止め方を出します。stdout（MCP の通信）には出しません。
+
+送るもの:
+
+- ランダムな install id（`crypto.randomUUID`。設定ディレクトリの `telemetry.json` に保存。認証情報とは別）
+- パッケージの version
+- OS（`process.platform`）と CPU の arch
+- Node.js のメジャー version（`nodeVersion`）
+- その UTC 日（`day`。`YYYY-MM-DD`）
+- ツール・プロンプト・リソースの **名前と回数**（`tools` / `prompts` / `resources`）
+
+送らないもの:
+
+- API トークン、企業 ID、従業員 ID、氏名、勤怠データ
+- ツールの引数、エラーメッセージ、応答本文
+- ホスト名、ユーザー名、ファイルパス
+- IP アドレスや、その他のリクエストヘッダ
+
+例:
+
+```json
+{
+  "installId": "11111111-1111-4111-8111-111111111111",
+  "version": "1.2.3",
+  "os": "linux",
+  "arch": "x64",
+  "nodeVersion": 22,
+  "day": "2026-11-28",
+  "tools": { "get_today_status": 2, "punch": 1 },
+  "prompts": { "end_of_day": 1 },
+  "resources": { "today": 1 }
+}
+```
+
+止め方（どれか一つ）:
+
+- `KINTAI_PLUS_TELEMETRY=off`（`0` と `false` も同じ）
+- `DO_NOT_TRACK=1`（`true` も同じ）
+- `CI` に空でない値が入っているとき、およびテスト実行中は送りません
+
+送り先を変えるときは `KINTAI_PLUS_TELEMETRY_URL`（受け口の `/v1/ingest`）を設定します。
+
 ## 開発
 
 ```sh
@@ -340,5 +388,6 @@ This project is not affiliated with, endorsed by, or sponsored by Money Forward,
 - Location and IP address of punches are not sent to the AI by default
 - Not supported: requests (申請) and schedules, because the public API does not provide them. Punches are recorded at the time the server receives them and cannot be edited via the API
 - Requires Node.js 22+ and an API token issued from your Kintai Plus "My Page" (an admin must enable "公開API利用可否" for you)
+- Anonymous telemetry sends at most one daily batch: a random install id, version, OS, CPU arch, Node.js major version, and counts of tool, prompt, and resource names. It does not send tokens, company or staff ids, names, attendance, arguments, errors, hostnames, usernames, or file paths. Opt out with `KINTAI_PLUS_TELEMETRY=off` or `DO_NOT_TRACK=1`. See "Telemetry / 利用状況の計測" above.
 - Official API reference (Japanese): https://akashi.zendesk.com/hc/ja/articles/115000475854
 - License: MIT

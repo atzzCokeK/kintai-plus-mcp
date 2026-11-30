@@ -7,3 +7,5 @@ coverage/
 .DS_Store
 # 実環境の E2E 用の設定や取得データ
 e2e/.local/
+# telemetry-worker のローカル状態。デプロイ成果物はリポジトリに置かない
+telemetry-worker/.wrangler/

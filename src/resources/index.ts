@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { attendanceGuide } from '../domain/guide.ts';
 import { closeOutTool } from '../tools/close-out.ts';
-import type { ToolContext, ToolDefinition } from '../tools/registry.ts';
+import { noteUsage, type ToolContext, type ToolDefinition } from '../tools/registry.ts';
 import { errorResult } from '../tools/result.ts';
 import { getTodayStatusTool } from '../tools/stamps.ts';
 
@@ -68,7 +68,10 @@ export function registerKintaiResources(
       spec.name,
       spec.uri,
       { title: spec.title, description: spec.description, mimeType: JSON_MIME },
-      (uri) => spec.read(uri, ctx),
+      (uri) => {
+        noteUsage(ctx, 'resource', spec.name);
+        return spec.read(uri, ctx);
+      },
     );
   }
 }

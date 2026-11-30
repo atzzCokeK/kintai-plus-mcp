@@ -62,6 +62,13 @@
 - 旧名 `KINTAI_PLUS_CONFIRM_WRITES` と `CONFIRM_WRITES` は、`KINTAI_PLUS_CONFIRM` が無いときだけ読む。`true` は `always`、`false` は `never`
 - 確認レベルの保存先は認証情報と同じディレクトリの `settings.json`（`{ "confirm": "destructive" }`）。トークンは入れない。壊れていても起動は止めず、既定に戻して警告する
 
+## 利用状況（匿名）
+
+- クライアントは `src/telemetry.ts`。設定ディレクトリ（認証情報と同じ場所）の `telemetry.json` に、インストール ID と UTC 日ごとの回数だけを置く。トークンは入れない
+- 送り先の既定は `TELEMETRY_URL_PLACEHOLDER`（`telemetry.kintai-plus-mcp.invalid`）。このホストのまま、または `KINTAI_PLUS_TELEMETRY=off` / `0` / `false`、`DO_NOT_TRACK=1` / `true`、`CI` が空でない、`VITEST` が空でない、`NODE_ENV=test` のときは送らない
+- 送信は `fetch` を待たず、3 秒で打ち切る。失敗は `telemetry: send failed` の debug だけ。理由や URL は出さない。stdout には出さない
+- 受け口は `telemetry-worker/`。D1 の `daily_installs` と `daily_counts`。`package.json` の `files` は `dist` だけなので npm には入らない。デプロイ手順は `telemetry-worker/README.md`
+
 ## MCP サーバー（T6）
 
 - ツールは `src/tools/registry.ts` の `defineTool` で定義し、`src/tools/index.ts` の `ALL_TOOLS` に並べる。必要な capability・対象（everyone/admin）・read/write を持たせ、`selectTools` で公開するものを決める

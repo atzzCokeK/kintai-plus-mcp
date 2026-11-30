@@ -9,7 +9,12 @@ import { KintaiApiError } from '../api/errors.ts';
 import { needsConfirm } from '../confirm.ts';
 import { type PromptDefinition, selectPrompts } from '../prompts/index.ts';
 import { kintaiResources, registerKintaiResources } from '../resources/index.ts';
-import { annotationsFor, type ToolContext, type ToolDefinition } from '../tools/registry.ts';
+import {
+  annotationsFor,
+  noteUsage,
+  type ToolContext,
+  type ToolDefinition,
+} from '../tools/registry.ts';
 import { errorResult, previewResult, successResult, ToolRefusedError } from '../tools/result.ts';
 import { PACKAGE_NAME, VERSION } from '../version.ts';
 
@@ -66,14 +71,17 @@ export function createMcpServer(
     server.registerPrompt(
       prompt.name,
       { title: prompt.title, description: prompt.description, argsSchema: prompt.argsSchema },
-      (args: unknown) => ({
-        messages: [
-          {
-            role: 'user' as const,
-            content: { type: 'text' as const, text: prompt.build(args as never, ctx.now()) },
-          },
-        ],
-      }),
+      (args: unknown) => {
+        noteUsage(ctx, 'prompt', prompt.name);
+        return {
+          messages: [
+            {
+              role: 'user' as const,
+              content: { type: 'text' as const, text: prompt.build(args as never, ctx.now()) },
+            },
+          ],
+        };
+      },
     );
   }
   for (const tool of tools) {
@@ -87,6 +95,7 @@ export function createMcpServer(
         annotations: annotationsFor(tool),
       },
       async (input: unknown, serverCtx: ServerContext) => {
+        noteUsage(ctx, 'tool', tool.name);
         const started = Date.now();
         const callCtx: ToolContext = {
           ...ctx,

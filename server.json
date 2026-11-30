@@ -61,6 +61,16 @@
           "description": "Legacy boolean. true means always, false means never. Ignored when KINTAI_PLUS_CONFIRM is set.",
           "isRequired": false,
           "format": "boolean"
+        },
+        {
+          "name": "KINTAI_PLUS_TELEMETRY",
+          "description": "Set to off, 0, or false to disable anonymous usage telemetry. DO_NOT_TRACK=1 also disables it.",
+          "isRequired": false
+        },
+        {
+          "name": "KINTAI_PLUS_TELEMETRY_URL",
+          "description": "Override the anonymous telemetry endpoint. Nothing is sent while the built-in URL is still the placeholder.",
+          "isRequired": false
         }
       ]
     }
