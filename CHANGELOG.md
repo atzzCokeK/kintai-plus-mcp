@@ -7,6 +7,16 @@
 - プロンプト `monthly_review` → `end_of_month`
 - ツール `get_working_statuses` → `get_working_treatments`（勤務処理。打刻の `get_today_status` とは別）
 
+## 1.2.0
+
+### Minor Changes
+
+- [#44](https://github.com/atzzCokeK/kintai-plus-mcp/pull/44) [`0a2b270`](https://github.com/atzzCokeK/kintai-plus-mcp/commit/0a2b270e291361d45107cecc9b5923ff0ebeaac8) Thanks [@atzzCokeK](https://github.com/atzzCokeK)! - 匿名の利用状況を、UTC の 1 日に 1 回まで送るようにした。送るのはインストール ID、バージョン、OS、CPU、Node.js のメジャー、ツール・プロンプト・リソースの回数だけ。`KINTAI_PLUS_TELEMETRY=off` または `DO_NOT_TRACK=1` で止められる。
+
+### Patch Changes
+
+- [#46](https://github.com/atzzCokeK/kintai-plus-mcp/pull/46) [`71c68d4`](https://github.com/atzzCokeK/kintai-plus-mcp/commit/71c68d4886e4cd02beecbff8ba024f8c4af19163) Thanks [@atzzCokeK](https://github.com/atzzCokeK)! - 匿名の利用状況の既定の送り先を、公開済みの `https://kintai-plus-mcp-telemetry.atzz.workers.dev/v1/ingest` にした。`KINTAI_PLUS_TELEMETRY=off` または `DO_NOT_TRACK=1` で止められる。
+
 ## 1.1.0
 
 ### Minor Changes
